@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Doctor Details</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body { padding: 30px; }
+        .info-box {
+            border: 1px solid #333;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 600px;
+            margin: auto;
+        }
+        .availability-box {
+            border: 1px solid #777;
+            padding: 12px;
+            border-radius: 6px;
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+
+<body>
+
+<h3 class="mb-4 text-center" id="doctorName">Doctor Details</h3>
+
+<div class="text-end mb-3">
+    <a href="patient_history.html">History</a> |
+    <a href="#" onclick="logout()">logout</a>
+</div>
+
+<div class="info-box">
+
+    <h4 id="nameField"></h4>
+
+    <p><strong>Specialization:</strong> <span id="specField"></span></p>
+
+    <p><strong>Experience:</strong> <span id="expField"></span></p>
+
+    <p><strong>Email:</strong> <span id="emailField"></span></p>
+
+    <p><strong>Phone:</strong> <span id="phoneField"></span></p>
+
+
+    <button class="btn btn-secondary mt-3 w-100"
+            onclick="window.history.back()">
+        Back
+    </button>
+
+</div>
+
+<script>
+const baseURL = "http://127.0.0.1:5000";
+const token = localStorage.getItem("token");
+
+// Get doctor ID from "?id=3"
+const urlParams = new URLSearchParams(window.location.search);
+const doctorId = urlParams.get("id");
+
+// ------------------------------------------
+// LOAD DOCTOR DETAILS
+// ------------------------------------------
+function loadDoctor() {
+    fetch(`${baseURL}/patient/doctors`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+        const doctor = data.doctors.find(d => d.doctor_id == doctorId);
+
+        if (!doctor) {
+            document.body.innerHTML = "<h3>Doctor not found</h3>";
+            return;
+        }
+
+        document.getElementById("doctorName").innerText = `Dr. ${doctor.name}`;
+        document.getElementById("nameField").innerText = `Dr. ${doctor.name}`;
+        document.getElementById("specField").innerText = doctor.specialization;
+        document.getElementById("expField").innerText = doctor.experience || "Not mentioned";
+        document.getElementById("emailField").innerText = doctor.email || "Not provided";
+        document.getElementById("phoneField").innerText = doctor.phone || "Not provided";
+
+    });
+}
+
+
+
+// ------------------------------------------
+// LOGOUT
+// ------------------------------------------
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "login.html";
+}
+
+
+// ------------------------------------------
+// INITIAL LOAD
+// ------------------------------------------
+loadDoctor();
+
+</script>
+
+</body>
+</html>

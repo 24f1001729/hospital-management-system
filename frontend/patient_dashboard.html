@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Patient Dashboard</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body { padding: 25px; }
+        .section-box {
+            border: 1px solid #000;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        .item-row {
+            border: 1px solid #888;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<h3 class="mb-3">
+    Welcome <span id="patientName"></span>
+    <span class="float-end">
+        <a href="patient_history.html">History</a> |
+        <a href="#" onclick="logout()">logout</a>
+    </span>
+</h3>
+
+
+<!-- ---------------- DEPARTMENTS ---------------- -->
+<div class="section-box">
+    <h4>Departments</h4>
+    <div id="departmentList"></div>
+</div>
+
+
+<!-- ---------------- UPCOMING APPOINTMENTS ---------------- -->
+<div class="section-box">
+    <h4>Upcoming Appointments</h4>
+
+    <div class="table-box">
+        <table class="table table-bordered table-sm">
+            <thead>
+                <tr>
+                    <th>Sr No.</th>
+                    <th>Doctor Name</th>
+                    <th>Dept</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Cancel</th>
+                </tr>
+            </thead>
+            <tbody id="apptTable"></tbody>
+        </table>
+    </div>
+</div>
+
+
+<script>
+const token   = localStorage.getItem("token");
+const baseURL = "http://127.0.0.1:5000";
+
+
+// -------------------------------------------------------------------
+// DISPLAY PATIENT NAME (from JWT saved in localStorage)
+// -------------------------------------------------------------------
+function loadPatientName() {
+    try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        document.getElementById("patientName").innerText = payload.username || "Patient";
+    } catch (e) {
+        document.getElementById("patientName").innerText = "Patient";
+    }
+}
+
+
+// -------------------------------------------------------------------
+// LOAD DEPARTMENTS (GET /patient/departments)
+// -------------------------------------------------------------------
+function loadDepartments() {
+    fetch(`${baseURL}/patient/departments`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(result => {
+        const depts = result.departments;
+        let html = "";
+
+        depts.forEach(d => {
+            html += `
+                <div class="item-row">
+                    <div>${d.name}</div>
+                    <button class="btn btn-primary btn-sm"
+                        onclick="viewDepartment(${d.id})">view details</button>
+                </div>`;
+        });
+
+        document.getElementById("departmentList").innerHTML = html;
+    });
+}
+
+
+// -------------------------------------------------------------------
+// LOAD UPCOMING APPOINTMENTS (GET /patient/appointments/upcoming)
+// -------------------------------------------------------------------
+function loadUpcomingAppointments() {
+    fetch(`${baseURL}/patient/appointments/upcoming`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(result => {
+        const appts = result.upcoming;
+        let html = "";
+
+        appts.forEach((a, i) => {
+            html += `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>Dr. ${a.doctor_id}</td> <!-- doctor username not included in route → show ID -->
+                    <td>${a.status}</td>
+                    <td>${a.date}</td>
+                    <td>${a.time}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm"
+                                onclick="cancelAppointment(${a.id})">cancel</button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("apptTable").innerHTML = html;
+    });
+}
+
+
+// -------------------------------------------------------------------
+// CANCEL APPOINTMENT (DELETE /patient/appointment/<id>)
+// -------------------------------------------------------------------
+function cancelAppointment(apptId) {
+    if (!confirm("Cancel this appointment?")) return;
+
+    fetch(`${baseURL}/patient/appointment/${apptId}`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(msg => {
+        alert(msg.message || "Cancelled");
+        loadUpcomingAppointments();
+    });
+}
+
+
+// -------------------------------------------------------------------
+function viewDepartment(id) {
+    window.location.href = `department_details.html?dept=${id}`;
+}
+
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "login.html";
+}
+
+
+// -------------------------------------------------------------------
+// INITIAL LOAD
+// -------------------------------------------------------------------
+loadPatientName();
+loadDepartments();
+loadUpcomingAppointments();
+</script>
+
+</body>
+</html>

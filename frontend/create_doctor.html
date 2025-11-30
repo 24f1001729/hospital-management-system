@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Doctor</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body { padding: 30px; }
+        .form-box {
+            border: 1px solid #333;
+            padding: 25px;
+            border-radius: 8px;
+            max-width: 500px;
+            margin: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2 class="text-center mb-4">Add New Doctor</h2>
+
+<div class="form-box">
+
+    <div class="mb-3">
+        <label class="form-label">Username</label>
+        <input id="username" type="text" class="form-control">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Password</label>
+        <input id="password" type="password" class="form-control">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input id="email" type="text" class="form-control">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Phone</label>
+        <input id="phone" type="text" class="form-control">
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Select Department</label>
+        <select id="department_id" class="form-control">
+            <option value="">-- Select Department --</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Experience</label>
+        <input id="experience" type="text" class="form-control">
+    </div>
+
+    <button class="btn btn-success w-100" onclick="createDoctor()">Create Doctor</button>
+
+    <button class="btn btn-secondary w-100 mt-3"
+            onclick="window.location.href='admin_dashboard.html'">
+        Cancel
+    </button>
+
+</div>
+
+<script>
+const baseURL = "http://127.0.0.1:5000";
+const token   = localStorage.getItem("token");
+
+// ---------------------------
+// LOAD DEPARTMENT LIST
+// ---------------------------
+function loadDepartments() {
+    fetch(`${baseURL}/admin/departments`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(depts => {
+        const dropdown = document.getElementById("department_id");
+        dropdown.innerHTML = `<option value="">-- Select Department --</option>`;
+
+        depts.forEach(d => {
+            dropdown.innerHTML += `
+                <option value="${d.id}">${d.name}</option>
+            `;
+        });
+    });
+}
+
+// ---------------------------
+// CREATE DOCTOR
+// ---------------------------
+function createDoctor() {
+    const data = {
+        username:      document.getElementById("username").value,
+        password:      document.getElementById("password").value,
+        email:         document.getElementById("email").value,
+        phone:         document.getElementById("phone").value,
+        department_id: parseInt(document.getElementById("department_id").value),
+        experience:    document.getElementById("experience").value
+    };
+
+    fetch(`${baseURL}/admin/doctor`, {
+        method: "POST",
+        headers: { 
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(result => {
+        if (result.message) {
+            alert("Doctor created successfully!");
+            window.location.href = "admin_dashboard.html";
+        } else {
+            alert("Error: " + JSON.stringify(result));
+        }
+    });
+}
+
+// Load departments immediately
+loadDepartments();
+
+</script>
+
+</body>
+</html>

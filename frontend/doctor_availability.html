@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Doctor Availability</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        .date-box {
+            background: #e8f0fe;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            width: 150px;
+        }
+        .slot {
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+            display: inline-block;
+        }
+        .slot-green { background:#d4ffd4; border:1px solid #32a852; }
+        .slot-red   { background:#ffd4d4; border:1px solid #a83232; }
+        .slot-selected { border:2px solid blue !important; }
+    </style>
+</head>
+
+<body class="p-4">
+
+<h2>Doctor's Availability</h2>
+
+<div id="availabilityContainer"></div>
+
+<button class="btn btn-success mt-4" onclick="bookSlot()">Book</button>
+
+<script>
+const baseURL = "http://127.0.0.1:5000";
+const token = localStorage.getItem("token");
+let doctorId = new URLSearchParams(window.location.search).get("doctor_id");
+let selectedDate = null;
+let selectedSlot = null;
+
+function loadAvailability() {
+
+    fetch(`${baseURL}/patient/doctor/5/availability`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        // availability is a JSON string → convert to object
+        const availability = JSON.parse(data.availability);
+
+        let html = "";
+
+        // Loop through each date
+        for (const date in availability) {
+            
+            html += `
+                <div class="d-flex align-items-start mb-3">
+                    <div class="date-box">${date}</div>
+                    <div class="slot-container ms-3">
+            `;
+
+            // Loop through slots for each date
+            availability[date].forEach(slot => {
+                html += `
+                    <button class="slot-btn">${slot}</button>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+        }
+
+        document.getElementById("availabilityContainer").innerHTML = html;
+    });
+}
+
+
+function selectSlot(date, slot, element) {
+    selectedDate = date;
+    selectedSlot = slot;
+
+    document.querySelectorAll(".slot").forEach(s => s.classList.remove("slot-selected"));
+    element.classList.add("slot-selected");
+}
+
+function bookSlot() {
+    if (!selectedDate || !selectedSlot) {
+        alert("Please select a slot!");
+        return;
+    }
+
+    fetch(`${baseURL}/patient/appointment`, {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            doctor_id: parseInt(doctorId),
+            date: selectedDate,
+            time: selectedSlot
+        })
+    })
+    .then(res => res.json())
+    .then(result => {
+        alert(result.message);
+    });
+}
+
+loadAvailability();
+</script>
+
+</body>
+</html>

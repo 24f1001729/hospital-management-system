@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Department Details</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body { padding: 30px; }
+        .section-box {
+            border: 1px solid #000;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        .doctor-row {
+            border: 1px solid #999;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<h3 id="deptTitle">Department</h3>
+
+<div class="text-end mb-3">
+    <a href="patient_history.html">History</a> |
+    <a href="#" onclick="logout()">logout</a>
+</div>
+
+<!-- Overview Section -->
+<div class="section-box">
+    <h4>Overview</h4>
+    <p id="deptDescription">Loading...</p>
+</div>
+
+<!-- Doctors List -->
+<div class="section-box">
+    <h4>Doctors' list</h4>
+    <div id="doctorList"></div>
+</div>
+
+
+<script>
+const baseURL = "http://127.0.0.1:5000";
+const token = localStorage.getItem("token");
+
+// Extract department ID from URL
+const urlParams = new URLSearchParams(window.location.search);
+const deptId = urlParams.get("dept");
+
+
+// -------------------------------------------------------
+// LOAD DEPARTMENT DETAILS
+// -------------------------------------------------------
+function loadDepartment() {
+    fetch(`${baseURL}/patient/departments`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+        const dept = data.departments.find(d => d.id == deptId);
+
+        if (!dept) return;
+
+        document.getElementById("deptTitle").innerText = `Department of ${dept.name}`;
+        document.getElementById("deptDescription").innerText = dept.description;
+    });
+}
+
+
+// -------------------------------------------------------
+// LOAD DOCTORS FOR THIS DEPARTMENT
+// -------------------------------------------------------
+function loadDoctors() {
+    fetch(`${baseURL}/patient/doctors`, {
+        headers: { "Authorization": `Bearer ${token}` }
+    })
+    .then(res => res.json())
+    .then(data => {
+        const doctors = data.doctors.filter(d => d.specialization.toLowerCase().includes(""));
+
+        let html = "";
+        data.doctors.forEach(d => {
+            if (d.specialization === document.getElementById("deptTitle").innerText.replace("Department of ", "")) {
+
+                html += `
+                    <div class="doctor-row">
+                        <div>Dr. ${d.name}</div>
+                        <div>
+                            <button class="btn btn-primary btn-sm"
+                                    onclick="checkAvailability(${d.doctor_id})">
+                                check availability
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm"
+                                    onclick="viewDoctor(${d.doctor_id})">
+                                view details
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        });
+
+        document.getElementById("doctorList").innerHTML = html;
+    });
+}
+
+
+// -------------------------------------------------------
+// BUTTON ACTIONS
+// -------------------------------------------------------
+function checkAvailability(doctorId) {
+    window.location.href = `doctor_availability.html?id=${doctorId}`;
+}
+
+function viewDoctor(doctorId) {
+    window.location.href = `doctor_details.html?id=${doctorId}`;
+}
+
+function logout() {
+    localStorage.removeItem("token");
+    window.location.href = "login.html";
+}
+
+
+// -------------------------------------------------------
+// INITIAL LOAD
+// -------------------------------------------------------
+loadDepartment();
+
+setTimeout(() => {
+    loadDoctors();
+}, 300);
+
+</script>
+
+</body>
+</html>

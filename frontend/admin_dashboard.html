@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+    <style>
+        body { padding: 20px; }
+        .section-box {
+            border: 1px solid #000;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+        .item-row {
+            border: 1px solid #888;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-box {
+            border: 1px solid #000;
+            padding: 10px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2 class="text-center mb-4">Admin Dashboard</h2>
+
+<!-- SEARCH + CREATE -->
+<div class="d-flex mb-4 align-items-center">
+    <input id="searchBox" class="form-control w-50" placeholder="doctor, patient, department..">
+    <button class="btn btn-primary ms-2">Search</button>
+    <button class="btn btn-success ms-3" onclick="window.location.href='create_doctor.html'">Create Doctor</button>
+    <button class="btn btn-secondary ms-2" onclick="window.location.href='create_department.html'">Create Department</button>
+</div>
+
+<!-- REGISTERED DOCTORS -->
+<div class="section-box">
+    <h4>Registered Doctors</h4>
+    <div id="doctorList"></div>
+</div>
+
+<!-- REGISTERED PATIENTS -->
+<div class="section-box">
+    <h4>Registered Patients</h4>
+    <div id="patientList"></div>
+</div>
+
+<!-- UPCOMING APPOINTMENTS -->
+<div class="section-box">
+    <h4>Upcoming Appointments</h4>
+
+    <div class="table-box">
+        <table class="table table-bordered table-sm">
+            <thead>
+                <tr>
+                    <th>Sr No.</th>
+                    <th>Patient Name</th>
+                    <th>Doctor Name</th>
+                    <th>Department</th>
+                    <th>History</th>
+                </tr>
+            </thead>
+            <tbody id="appointmentTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const token = localStorage.getItem("token");
+    const baseURL = "http://127.0.0.1:5000";
+
+    // -------------------------
+    // LOAD DOCTORS
+    // -------------------------
+    function loadDoctors() {
+        fetch(`${baseURL}/admin/doctors`, {
+            headers: { "Authorization": `Bearer ${token}` }
+        })
+        .then(res => res.json())
+        .then(data => {
+
+            let html = "";
+            data.forEach(d => {
+                html += `
+                    <div class="item-row">
+                        <div>Dr. ${d.name} — ${d.department}</div>
+                        <div>
+                            <button class="btn btn-warning btn-sm" onclick="editDoctor(${d.user_id})">edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteUser(${d.user_id})">delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById("doctorList").innerHTML = html;
+        });
+    }
+
+    // -------------------------
+    // LOAD PATIENTS
+    // -------------------------
+    function loadPatients() {
+        fetch(`${baseURL}/admin/patients`, {
+            headers: { "Authorization": `Bearer ${token}` }
+        })
+        .then(res => res.json())
+        .then(data => {
+
+            let html = "";
+            data.forEach(p => {
+                html += `
+                    <div class="item-row">
+                        <div>${p.name}</div>
+                        <div>
+                            <button class="btn btn-warning btn-sm" onclick="editPatient(${p.user_id})">edit</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteUser(${p.user_id})">delete</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById("patientList").innerHTML = html;
+        });
+    }
+
+    // -------------------------
+    // LOAD APPOINTMENTS
+    // -------------------------
+    function loadAppointments() {
+        fetch(`${baseURL}/admin/appointments`, {
+            headers: { "Authorization": `Bearer ${token}` }
+        })
+        .then(res => res.json())
+        .then(data => {
+
+            let html = "";
+            data.forEach((a, i) => {
+                html += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${a.patient_name}</td>
+                        <td>${a.doctor_name}</td>
+                        <td>${a.department}</td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="viewHistory(${a.patient_id})">
+                                view
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById("appointmentTable").innerHTML = html;
+        });
+    }
+
+    // -------------------------
+    // DELETE USER
+    // -------------------------
+    function deleteUser(id) {
+        if (!confirm("Delete user?")) return;
+
+        fetch(`${baseURL}/admin/delete_user/${id}`, {
+            method: "DELETE",
+            headers: { "Authorization": `Bearer ${token}` }
+        })
+        .then(() => {
+            loadDoctors();
+            loadPatients();
+            loadAppointments();
+        });
+    }
+
+    // -------------------------
+    // VIEW HISTORY
+    // -------------------------
+    function viewHistory(patientId) {
+        window.location.href = `patient_history.html?pid=${patientId}`;
+    }
+
+    function editPatient(userId) {
+        window.location.href = `edit_patient.html?uid=${userId}`;
+    }
+
+    function editDoctor(userId) {
+        window.location.href = `edit_doctor.html?uid=${userId}`;
+    }
+
+    // INITIAL LOAD
+    loadDoctors();
+    loadPatients();
+    loadAppointments();
+</script>
+
+</body>
+</html>
